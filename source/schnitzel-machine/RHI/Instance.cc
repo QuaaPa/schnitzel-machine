@@ -67,7 +67,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
 SM::Instance::Instance(uint32_t apiVersion, const SM::InstanceOptions& options) {
     // check for Vulkan API support by system, fall back to extensions if needed
     uint32_t maxApiVersionSupportedBySystem;
-    if (vkEnumerateInstanceVersion) // checking if function is exist (1.1+)
+    if (vkEnumerateInstanceVersion) // checking if function is exist (vk 1.1+)
         vkEnumerateInstanceVersion(&maxApiVersionSupportedBySystem);
 
     if (maxApiVersionSupportedBySystem <= VK_API_VERSION_1_2) {
@@ -76,7 +76,7 @@ SM::Instance::Instance(uint32_t apiVersion, const SM::InstanceOptions& options) 
                         VK_VERSION_MAJOR(maxApiVersionSupportedBySystem),
                         VK_VERSION_MINOR(maxApiVersionSupportedBySystem),
                         VK_VERSION_PATCH(maxApiVersionSupportedBySystem));
-        abort();
+        return;
     }
     if (apiVersion > maxApiVersionSupportedBySystem) {
         SM_LOG_CRITICAL("RHI/Instance",
@@ -185,6 +185,7 @@ SM::Instance::Instance(uint32_t apiVersion, const SM::InstanceOptions& options) 
     // Try to create the instance
     if (auto result = vkCreateInstance(&createInfo, nullptr, &m_handle); result != VK_SUCCESS) {
         SM_LOG_CRITICAL("RHI", "{}: Failed to create Instance, aborting...", SM::toString(result));
+        return;
     }
 
 #ifdef SM_BUILD_DEBUG_MODE

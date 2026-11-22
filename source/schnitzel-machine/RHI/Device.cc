@@ -12,7 +12,7 @@
 #include "RHI/VulkanConfig.h"
 #include "core/Log.h"
 
-SM::Device::Device(uint32_t apiVersion, const SM::Adapter* pAdapter, const SM::DeviceOptions& options) {
+SM::Device::Device(uint32_t apiVersion, const SM::Adapter* pAdapter, SM::DeviceOptions& options) {
     // Merge requested device extensions and layers with our defaults
     const auto availableDeviceExtensions = pAdapter->extensions();
     std::vector<const char*> requestedDeviceExtensions;
@@ -379,6 +379,7 @@ SM::Device::Device(uint32_t apiVersion, const SM::Adapter* pAdapter, const SM::D
             SM::Queue info{};
             info.queue = vkQueue;
             info.familyIndex = queueFamily.index;
+            info.presentSupporting = queueFamily.supportsPresentation(pAdapter->getHandle(), options.pSurface->getHandle());
             info.flags = queueFamily.flags;
             info.timestampValidBits = queueFamily.timestampValidBits;
             info.minImageTransferGranularity = queueFamily.minImageTransferGranularity;
@@ -390,6 +391,24 @@ SM::Device::Device(uint32_t apiVersion, const SM::Adapter* pAdapter, const SM::D
 
 SM::Device::~Device() {
     destroy();
+}
+
+const SM::Queue* SM::Device::getQueueByFlag(VkQueueFlags requestedFlags) const {
+    const Queue* fallback = nullptr;
+    for (const auto& q : m_queues) {
+        if ((q.flags & requestedFlags) != requestedFlags) continue;
+        if (q.flags == requestedFlags) return &q;
+        if (!fallback) fallback = &q;
+    }
+    return fallback;
+}
+
+const SM::Queue* SM::Device::getPresentQueue() const {
+    for (const auto& q : m_queues) {
+        if (q.presentSupporting) return &q;
+    }
+    SM_LOG_WARN("RHI/Device", "getPresentQueue(): no present-capable queue");
+    return nullptr;
 }
 
 void SM::Device::waitIdle() {

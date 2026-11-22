@@ -12,10 +12,12 @@
 #include "RHI/Adapter.h"
 #include "RHI/Queue.h"
 #include "RHI/QueueRequest.h"
+#include "RHI/Surface.h"
 #include "core/Macros.h"
 
 namespace SM {
     struct DeviceOptions {
+        SM::Surface* pSurface = nullptr;
         std::vector<std::string> layers;
         std::vector<std::string> extensions;
         SM::AdapterFeatures requestedFeatures;
@@ -24,10 +26,13 @@ namespace SM {
 
     class Device {
     public:
-        Device(uint32_t apiVersion, const SM::Adapter* pAdapter, const SM::DeviceOptions& options);
+        Device(uint32_t apiVersion, const SM::Adapter* pAdapter, SM::DeviceOptions& options);
         ~Device();
 
         std::vector<Queue> getQueues() const noexcept { return m_queues; }
+        const Queue* getQueueByFlag(VkQueueFlags requestedFlags) const;
+        const Queue* getPresentQueue() const;
+        
         void waitIdle();
         void waitForFences(uint32_t fenceCount, const VkFence* pFences, VkBool32 waitALL, uint64_t timeout);
         void resetFences(uint32_t fenceCount, const VkFence* pVkFences);

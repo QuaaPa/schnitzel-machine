@@ -11,18 +11,18 @@
 #include "Renderer/Renderer.h"
 #include "core/Log.h"
 #include "core/Macros.h"
+#include "core/PlatformCore.h"
 #include "core/ShaderCompiler.h"
 #include "core/TypesDefs.h"
 #include "core/VFS.h"
 #include "core/Window.h"
-#include "core/PlatformCore.h"
 
 void SM::Engine::run(int argc, char* argv[]) {
-    namespace fs = std::filesystem;
-    SM_LOG_INITIALIZE("SM_LOGGER");
     SM_LOG_INFO("CORE", "Engine running...");
+    namespace fs = std::filesystem;
 
     auto exeDir = SM::getExecutablePath().parent_path();
+    // Looking for absolute program direcory path
     if (!fs::is_directory(exeDir) || fs::is_empty(exeDir)) {
         SM_LOG_WARN("CORE", "Wrong/Empty executable directory path: {}", exeDir.string());
     }
@@ -50,10 +50,12 @@ void SM::Engine::init(std::filesystem::path exeDir) {
                                               SM::WindowType::GLFW,
                                               win->getGlfwWindow() });
 
+    // The resources directory which is located in the project’s root directory,
+    // what simplifies runtime working on dev stage 
 #ifdef SM_BUILD_DEBUG_MODE
-    auto resDir = std::filesystem::path(SM_SOURCE_DIRECTORY) / "resources";
+    auto resDir = std::filesystem::path(SM_SOURCE_DIRECTORY) / "resources"; // resources dir used in dev stage 
 #elif defined (SM_BUILD_RELEASE_MODE)
-    auto resDir = exeDir / "resources";
+    auto resDir = exeDir / "resources"; // resources dir exectly near of exe 
 #endif
         
     vfs = std::make_shared<SM::VFS>();

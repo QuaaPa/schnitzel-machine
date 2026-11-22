@@ -48,13 +48,13 @@ static void logAdapterSupportability(const SM::Adapter *pAdapter, const SM::Surf
     }
 
     const auto swapchainProperties = pAdapter->querySwapchainProperties(pSurface->getHandle());
-    SM_LOG_INFO("RHI", "Swapchain support {} present mode:", swapchainProperties.presentModes.size());
+    SM_LOG_INFO("RHI", "Swapchain support {} present mode", swapchainProperties.presentModes.size());
     for (const auto& mode : swapchainProperties.presentModes) {
         SM_LOG_DEBUG("RHI", "  - {}", SM::presentModeToString(mode));
     }
 
     const auto adapterExtensions = pAdapter->extensions();
-    SM_LOG_INFO("RHI", "Adapter has {} available extensions:", adapterExtensions.size());
+    SM_LOG_INFO("RHI", "Adapter has {} available extensions", adapterExtensions.size());
     for (const auto& extension : adapterExtensions) {
         SM_LOG_DEBUG("RHI", "  - {} Version {}", extension.extensionName, extension.specVersion);
     }
@@ -97,6 +97,7 @@ SM::VulkanRHI::VulkanRHI(uint32_t apiVersion, SM::WindowHandle windowHandle) {
 
     SM::DeviceOptions deviceOpt{};
     deviceOpt.requestedFeatures = { .dynamicRendering = true };
+    deviceOpt.pSurface = m_surface.get();
     
     std::vector<QueueRequest> queueRequests;
 
@@ -128,50 +129,35 @@ SM::Adapter SM::VulkanRHI::selectSuitableAdapter(std::vector<SM::Adapter> adapte
     const std::vector<VkPhysicalDeviceType> deviceTypeOrders = {
         VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU, // best choise for us
         VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU,
-        VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU, VK_PHYSICAL_DEVICE_TYPE_CPU,
+        VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU,
+        VK_PHYSICAL_DEVICE_TYPE_CPU,
         VK_PHYSICAL_DEVICE_TYPE_OTHER
     };
 
     std::vector<SM::Adapter> sortedAdapters;
     if (adapters.size() != 0) {
         sortedAdapters.reserve(adapters.size());
-        for (auto type : deviceTypeOrders) {
-            for (const auto& adapter : adapters) {
+        for (auto type : deviceTypeOrders) { 
+            for (auto adapter : adapters) {
                 if (adapter.properties().deviceType == type)
                     sortedAdapters.emplace_back(adapter);
             }
         }
     }
-    
 
     auto isAdapterSuitable = [&](const SM::Adapter& adapter) -> bool {
         const auto queueFamilyProperties = adapter.queryQueueFamilyProperties();
         for (uint32_t i = 0; i < queueFamilyProperties.size(); ++i) {
             const auto& family = queueFamilyProperties[i];
-
-            if (!family.supportsFeature(VK_QUEUE_GRAPHICS_BIT))
-                return false;
-            if (!family.supportsFeature(VK_QUEUE_COMPUTE_BIT))
-                return false;
-            if (!family.supportsFeature(VK_QUEUE_TRANSFER_BIT))
-                return false;
-            // Uncomment it when it need
-            //         if(!family.supportsFeature(VK_QUEUE_SPARSE_BINDING_BIT)) return
-            //         false;
-            //         if(!family.supportsFeature(VK_QUEUE_VIDEO_DECODE_BIT_KHR))
-            //         return false;
-            // #if VK_ENABLE_BETA_EXTENSIONS
-            //         if(!family.supportsFeature(VK_QUEUE_VIDEO_ENCODE_BIT_KHR))
-            //         return false;
-            // #endif
-            //         if(!family.supportsFeature(VK_QUEUE_OPTICAL_FLOW_BIT_NV))
-            //         return false;
-            if (!family.supportsPresentation(adapter.getHandle(), pSurface->getHandle()))
-                return false;
+            if (family.supportsFeature(VK_QUEUE_GRAPHICS_BIT) &&
+                family.supportsFeature(VK_QUEUE_COMPUTE_BIT) &&
+                family.supportsFeature(VK_QUEUE_TRANSFER_BIT) &&
+                family.supportsPresentation(adapter.getHandle(), pSurface->getHandle()))
+                return true; 
         }
-        return true;
+        return false; 
     };
-
+    
     for (const auto& adapter : sortedAdapters) {
         if (!isAdapterSuitable(adapter)) {
             continue;
