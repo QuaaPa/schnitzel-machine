@@ -21,13 +21,13 @@ SM::Renderer::Renderer(std::shared_ptr<VulkanRHI> const& rhi, const ShaderCompil
     }
     // TODO: temporary hardcoded extent. Proper swapchain size (from framebuffer size)
     // will be set once dynamic window/framebuffer resize handling is implemented.
-    VkExtent2D swExtent = { 600, 800 };
+    VkExtent2D swapchainExtent = { 800, 600 };
 
     auto vkSurface = m_rhi->surface()->getHandle();
     swapchainHadle = m_resourceManager->createSwapchain(vkSurface,
                                                         m_rhi->adapter()->querySwapchainProperties(vkSurface),
                                                         queueFamilyIndicies,
-                                                        swExtent);
+                                                        swapchainExtent);
 
     // commandPoolHandle = m_resourceManager->createCommandPool( /* queueFamilyIndex */0); // Should not be hardcoded
     // commandBufferHandle = m_resourceManager->createCommandBuffer(SM::VulkanRHI::adapter);
